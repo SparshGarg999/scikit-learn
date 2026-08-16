@@ -102,9 +102,16 @@ class ProgressBar:
     def teardown(self, estimator, context):
         # Fit is finished. Signal that the queue won't receive any more tasks, close
         # the monitor thread and the listener.
-        _run_queues.pop(context.root_uuid).put(None)
-        _run_monitors.pop(context.root_uuid).join()
-        close_listener(self._listener_handles.pop(context.root_uuid))
+        queue = _run_queues.pop(context.root_uuid, None)
+        if queue is not None:
+            queue.put(None)
+        monitor = _run_monitors.pop(context.root_uuid, None)
+        if monitor is not None:
+            monitor.join()
+        if hasattr(self, "_listener_handles"):
+            handle = self._listener_handles.pop(context.root_uuid, None)
+            if handle is not None:
+                close_listener(handle)
 
 
 try:
